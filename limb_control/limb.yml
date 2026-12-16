@@ -1,0 +1,92 @@
+# Motion and safety settings for the limb control app.
+# Positions are in encoder units as reported by the ESPs.
+# Positive drive / positive encoder = toward the top (tip) for every motor.
+# Measured on the real limb (2026-12-03): ~2.7 encoder units/s at drive 1.0
+# (drive 0.3 for 0.5 s moved ~0.4 units, plus ~0.03-0.07 of coasting after stopping).
+
+speed:
+    max: 1.0                 # largest |drive| command the app will ever send
+    default: 0.3             # starting value of the speed slider (fraction of max)
+    min: 0.3                 # smallest |drive| ever sent: slower and the motors stall (no motion / encoder errors).
+                             # Applies everywhere: slider, position moves, slow-down near limits
+
+limits:
+    margin: 0.2              # stay this far from every limit (~0.07 s at full speed)
+    slowdown_zone: 1.0       # start slowing down this far before a limit
+    min_speed_fraction: 0.15 # slowest speed inside the slowdown zone (fraction of commanded; never below speed.min)
+    # Bend limit per section (base-bottom, bottom-top, top-tip) and opposite guide pair:
+    #   |s_a - s_b| <= (guide_spacing_mm / bend_radius_mm) * (s_a + s_b) / 2 + bend_slack
+    # s = guide material in that section (encoder units = mm). 1 unit of difference ~ 0.95 deg of bend.
+    # The plates touch at the edge at a ~43 mm bend radius; the guides probably bind earlier.
+    bend_radius_mm: 150      # smallest allowed bend radius. Start large, lower it step by step after testing
+    bend_slack: 1.0          # extra length difference always allowed (encoder noise; ~1 deg near the stops)
+    bend_stop: false         # false: a bend past the limit only WARNS (banner, log, Shape tab);
+                             # true: the bend limit stops the motors like the other limits. Toolbar button switches it
+    coordinated_scaling: true  # when one moving motor is slowed by a limit, slow all moving motors equally (keeps the shape)
+
+safety:
+    loop_hz: 50              # supervisor rate
+    resend_s: 0.2            # re-send every drive command at least this often
+    deadman_s: 0.5           # a command not refreshed by the GUI for this long goes to 0
+    require_encoder: true    # stop a motor whose encoder reading is stale (always on, even in unsafe mode)
+    stale_timeout_s: 0.5     # how old an encoder reading may be (encoders stream at ~45/s)
+    current_trip_enabled: true
+    current_trip_rise_a: 1.0 # trip when |current - that motor's idle current| exceeds this. Sensors idle at ~14 A
+                             # (offset) and did not change measurably at drive 0.3; stall current is UNMEASURED
+    direction_check: true    # block a motor whose encoder moves against its command (off in unsafe mode)
+    direction_min_move: 0.05 # how far the encoder must go the wrong way to count as a fault
+
+sensors:
+    warmup_s: 1.0            # ignore encoder/current for this long after an ESP is first heard (start-up garbage)
+    encoder_max_abs: 1.0e6   # readings beyond this are garbage (seen: 100253717.0 right after connecting)
+    encoder_jump: 5.0        # a bigger change between two readings must persist...
+    encoder_confirm: 5       # ...for this many readings to be accepted (= ESP reboot; segment is un-based)
+    encoder_confirm_tol: 0.5
+    current_max_abs: 1000.0  # readings beyond this are garbage (seen: ~1.1e6 right after connecting)
+    current_median: 5        # median filter length for current
+    current_stuck_samples: 40  # identical readings in a row = stuck sensor (seen on top_right: constant 19.572)
+
+position:                    # position commands (Position tab). Only with both segments based + Mark touching
+    tolerance: 0.08          # a motor this close to its target stops and counts as arrived (coast at drive 0.3: ~0.03-0.07)
+    slow_zone: 0.5           # the whole move slows down when the longest remaining way is below this
+    min_frac: 0.2            # slowest speed in slow_zone (fraction of the move speed)
+    stall_s: 2.0             # abort when the longest remaining way has not shrunk for this long
+
+gamepad:                     # Logitech F710 (Controller tab shows the button guide). Start = arm, Back = disarm, B = STOP
+    enabled: true
+    device: /dev/input/js0
+    deadzone: 0.15           # stick deflection ignored around the centre (fraction of full)
+    hold_s: 1.0              # how long Y must be held for "spread evenly"
+    speed_step: 10           # D-pad up/down changes the speed slider by this many %
+    invert:                  # flip a stick axis if the limb bends the other way than the stick
+        left_x: false
+        left_y: false
+        right_x: false
+        right_y: false
+
+geometry:                    # from the CAD (LImbAsembly.step) and measurements, mm
+    guide_spacing_mm: 60     # centre-to-centre distance of opposite guides (up-down and left-right)
+    segment_mm: 60           # thickness of a moving segment (incl. the gear retainer)
+    plate_radius_mm: 43      # outer radius of the plates
+    base_plate_mm: 25
+    tip_plate_mm: 33
+    bottom_stop_mm: 0        # MEASURE: guide length between base plate and bottom segment with the bottom on its stop
+    top_stop_mm: 0           # MEASURE: guide length between top segment and tip plate with the top on its stop
+                             # (0 = the end sections count as zero length at the stops: bends there look far too large)
+    mm_per_unit: 1.0         # guide material per encoder unit. The guides compress (20 units moved a plate
+                             # only ~10 mm in place), so the Shape tab shows material lengths, not exact distances
+
+rates_ms:                    # stream rates requested from every ESP on connect (0 = off)
+    camera: 200
+    current: 50
+    temp: 0
+    encoder: 20
+    switch: 0
+
+invert: {}                   # e.g. {"top_left": true} if a motor's drive and encoder both run toward the base
+
+# Motors whose encoder has a faulty direction signal: position = |encoder change| x direction of the
+# last command. Diagnosed 2026-12-03 with the cameras: top_left and bottom_right motors DO reverse,
+# but bottom_right's encoder always counts down and top_left's direction is intermittent.
+# Remove a motor from this list once its encoder wiring is fixed (the direction check then guards it again).
+unsigned_encoders: [top_left, bottom_right]

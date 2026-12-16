@@ -1,0 +1,16 @@
+# Brain connection settings shared by all limbs (port, logging, queues).
+# The labels/commands files come from the selected limb folder (limbs/<name>/),
+# so labels_file / commands_file are ignored here.
+log_level: "INFO"
+log_verbose: False
+log_directory: "./logs"
+event_timeout: 1.0
+fps_time_range: 2.0
+broadcast: True
+broadcast_rate_s: 1.0
+process: True                                     # False for windows, True for ubuntu
+queue_size: 100
+port:
+    name: "enp106s0"
+    scapy: False                                  # True for windows, False for ubuntu
+    type: "ethernet"                              # "serial", "ethernet" or "router"

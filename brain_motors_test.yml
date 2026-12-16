@@ -1,0 +1,18 @@
+# Config for driving the motors_test ESPs by hand from the brain prompt:
+#   brain --config brain_motors_test.yml
+# Run it from this directory so the two relative paths below resolve.
+log_level: "INFO"
+log_verbose: False
+event_timeout: 1.0
+fps_time_range: 2.0
+broadcast: True
+broadcast_rate_s: 1.0
+process: True                                     # False for windows, True for ubuntu
+display: True
+queue_size: 100
+labels_file: "labels_motors_test.yml"
+commands_file: "commands_motors_test.yml"
+port:
+    name: "enp106s0"
+    scapy: False                                  # True for windows, False for ubuntu
+    type: "ethernet"

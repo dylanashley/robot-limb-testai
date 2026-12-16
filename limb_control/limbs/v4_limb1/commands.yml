@@ -1,0 +1,63 @@
+# Command groups for the ESPs listed in motors_test (labels from labels_motors_test.yml)
+# Structure: group -> subgroup -> command -> "+" / "-" lists of labels
+# Usage at the brain prompt:
+#   group limb top all 0.5       drive all four top motors at +0.5
+#   group limb bottom all -0.3   drive all four bottom motors at -0.3
+#   group limb both all 0.5      drive all eight motors at +0.5
+#   group limb top stop          zero the top subgroup
+#
+# Motors under "+" get the command value, motors under "-" get the negated value.
+# Move a label from "+" to "-" if that motor needs to turn the other way.
+"limb":
+  "top":
+    "all":
+      "+":
+        - "top_up"
+        - "top_left"
+        - "top_right"
+        - "top_down"
+      "-": []
+  "bottom":
+    "all":
+      "+":
+        - "bottom_up"
+        - "bottom_left"
+        - "bottom_right"
+        - "bottom_down"
+      "-": []
+  "both":
+    "all":
+      "+":
+        - "top_up"
+        - "top_left"
+        - "top_right"
+        - "top_down"
+        - "bottom_up"
+        - "bottom_left"
+        - "bottom_right"
+        - "bottom_down"
+      "-": []
+  "up":
+    "all":
+      "+":
+      - "top_up"
+      - "bottom_up"
+      "-": []
+  "down":
+    "all":
+      "+":
+      - "top_down"
+      - "bottom_down"
+      "-": []
+  "left":
+    "all":
+      "+":
+      - "top_left"
+      - "bottom_left"
+      "-": []
+  "right":
+    "all":
+      "+":
+      - "top_right"
+      - "bottom_right"
+      "-": []
